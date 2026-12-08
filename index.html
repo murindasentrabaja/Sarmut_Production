@@ -172,11 +172,20 @@ async function buka(m,pr,paksa){
   }
 }
 
-// Batas pelaporan tanggal 15 bulan berikutnya
+// Tanggal 15 bulan berikutnya = BATAS pelaporan (deadline), bukan tanggal terbit.
 // Tanggal Pengisian = tanggal laporan dibuat/dicetak (hari ini), bukan batas pelaporan
 const tglIsi=()=>{const d=new Date();return tglID(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()))};
-const lap=m=>{const s=new Date(Y,m-1,1),e=new Date(Y,m,1),d=new Date(Y,m,15);
-  return TD<s?['','']:TD<e?['Berjalan','']:TD<d?['Draft, terbit 15 '+SHT[m%12],'wa']:['Terbit','ok']};
+// Status laporan per bulan -> [label, kelas, tahap]; tahap: 0 belum mulai, 1 belum terbit, 2 terbit
+//  - Terbit   : semua unit P.O bulan itu sudah terkirim (tidak ada Belum kirim dan Belum JT),
+//               atau batas pelaporan (tgl 15 bulan berikutnya) sudah lewat
+//  - Berjalan : bulan masih berjalan dan masih ada unit yang belum terkirim
+//  - Draft    : bulan sudah berakhir, masih ada unit belum terkirim, menunggu sampai batas pelaporan
+const lap=x=>{const m=x.m,s=new Date(Y,m-1,1),e=new Date(Y,m,1),dl=new Date(Y,m,16); // dl = 00.00 tgl 16, jadi tgl 15 masih termasuk batas
+  const selesai=x.unit>0&&!x.bk&&!x.bjt;
+  if(TD<s)return['','',0];
+  if(selesai||TD>=dl)return['Terbit','ok',2];
+  if(TD<e)return['Berjalan','',1];
+  return['Draft, batas 15 '+SHT[m%12],'wa',1]};
 
 /* ---------- Dashboard ---------- */
 function dash(r){
@@ -184,16 +193,16 @@ function dash(r){
   const ic='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>';
   const rows=r.M.map(x=>{
     Object.keys(T).forEach(k=>T[k]+=x[k]);
-    const l=lap(x.m),ok=x.jt&&x.tw>=x.jt;
+    const l=lap(x),ok=x.jt&&x.tw>=x.jt;
     return `<tr><td>${BLN[x.m-1]}</td><td>${x.po}</td><td>${x.unit}</td><td>${x.jt}</td><td>${x.tw}</td><td>${x.tl}</td><td>${x.bk}</td><td>${x.bjt}</td><td><b>${x.jt?pc(x.tw,x.jt):'-'}</b></td>
 <td class="c2">${x.jt?pl(ok?'Tercapai':'Belum tercapai',ok?'ok':'wa'):''}</td><td class="c2">${x.nc?pl(x.nc+' LKP','wa'):pl('Nihil')}</td><td>${x.tot?pc(x.rj,x.tot):'-'}</td><td class="c2">${pl(l[0],l[1])}</td>
 <td><span class="act"><button data-m="${x.m}">Buka</button><button class="ic" data-m="${x.m}" data-p="1" title="Cetak laporan" aria-label="Cetak laporan">${ic}</button></span></td></tr>`}).join('');
-  const nx=r.M.find(x=>lap(x.m)[1]==='wa')||r.M.find(x=>lap(x.m)[0]==='Berjalan');
+  const nx=r.M.find(x=>lap(x)[2]===1);
   const kc=(a,b,c,w)=>`<div class="gl kc"><small>${a}</small><strong>${b}</strong><span>${c}</span>${w==null?'':`<div class="bar"><i style="width:${w}%"></i></div>`}</div>`;
   Q.innerHTML=`<div class="kp">${kc('Pencapaian '+Y,T.jt?pc(T.tw,T.jt):'-',T.tw+' dari '+T.jt+' unit jatuh tempo tepat waktu',T.jt?Math.round(T.tw/T.jt*1000)/10:0)}
 ${kc('Total unit '+Y,T.unit,T.po+' PO, '+T.bjt+' unit belum jatuh tempo')}
 ${kc('Ketidaksesuaian (LKP)',T.nc,T.nc?'kejadian tercatat sepanjang tahun':'Nihil sepanjang tahun')}
-${nx?kc('Laporan berikutnya',BLN[nx.m-1],'Batas terbit 15 '+BLN[nx.m%12]):kc('Laporan berikutnya','-','Semua laporan sudah terbit')}</div>
+${nx?kc('Laporan berikutnya',BLN[nx.m-1],'Batas pelaporan 15 '+BLN[nx.m%12]):kc('Laporan berikutnya','-','Semua laporan sudah terbit')}</div>
 <h2>Pencapaian per bulan</h2><div class="gl dt"><table><tr><th>Bulan</th><th>PO</th><th>Unit</th><th>Jatuh tempo</th><th>Tepat waktu</th><th>Terlambat</th><th>Belum kirim</th><th>Belum JT</th><th>% Capai</th><th class="c2">Status</th><th class="c2">LKP</th><th>% Reject</th><th class="c2">Laporan</th><th></th></tr>${rows}
 <tr class="tt"><td>Total ${Y}</td><td>${T.po}</td><td>${T.unit}</td><td>${T.jt}</td><td>${T.tw}</td><td>${T.tl}</td><td>${T.bk}</td><td>${T.bjt}</td><td>${pc(T.tw,T.jt)}</td><td></td><td class="c2">${T.nc}</td><td></td><td></td><td></td></tr></table></div>
 <h2>Pencapaian per client (${Y})</h2><div class="cg">${r.cl.map(x=>`<div class="gl cc"><h3>${esc(x.c)}</h3><div class="r"><span>Tepat waktu ${x.tw} dari ${x.jt} unit</span><b>${pc(x.tw,x.jt)}</b></div><div class="bar"><i style="width:${x.jt?Math.round(x.tw/x.jt*1000)/10:0}%"></i></div></div>`).join('')}</div>`;
