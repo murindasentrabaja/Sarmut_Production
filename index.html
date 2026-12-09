@@ -51,12 +51,13 @@ body.dash .rp,body.dash #doc,body.rpt #dash{display:none}
 @media screen{.sheet.lp.jadi{height:auto;min-height:210mm;overflow:visible}.sheet.lp.jadi .pb{flex:1 0 auto;overflow:visible}} /* pratinjau di layar kecil tidak memotong baris */
 .pb{flex:1;min-height:0;overflow:hidden}.sheet.tall .pb{flex:none;overflow:visible}
 .pf{display:flex;justify-content:space-between;gap:10px;padding-top:5px;border-top:1px solid #999;font-size:7pt;color:#555}
-.sj{margin:8px 0 7px;padding:4px 8px;background:#e6e6e6;border-left:4px solid #1f3a8a;font-weight:700;font-size:9.5pt}
+.sj{margin:8px 0 7px;padding:4px 8px;border-left:4px solid #1f3a8a;font-weight:700;font-size:9.5pt}
 .cp{font-weight:700;margin:0 0 3px}
 .lp .mt{margin-bottom:9px;line-height:1.3}
 /* Tabel lampiran: tanpa latar abu-abu; pemisah baris pakai garis tipis, header dan total ditandai garis biru tua */
 .lp .mt th,.lp .mt td{border-color:#b4b9c4}
-.lp .mt th{background:#fff;color:#1f3a8a;border-bottom:1.5px solid #1f3a8a}
+.lp .mt th{background:#1f3a8a;color:#fff;border-color:#1f3a8a}
+.lp .mt th+th{border-left-color:rgba(255,255,255,.35)}
 .lp .mt .tot td{background:#fff;border-top:1.5px solid #1f3a8a}
 table{border-collapse:collapse;width:100%}
 .hd td{border:1px solid var(--ln);padding:4px 8px}
@@ -79,8 +80,9 @@ table{border-collapse:collapse;width:100%}
 .nt{margin-top:16px}.nt div{display:flex}.nt em{font-style:normal;width:24px}.nt span{width:16px}
 .stp{margin-top:auto;padding-top:10px;text-align:right;font-size:7pt;color:#555}
 .lk{border:1px solid var(--ln);margin-bottom:6px}
-.lk h4{margin:0;padding:3px 8px;background:#e6e6e6;border-bottom:1px solid var(--ln);display:flex;gap:8px;align-items:center;font-size:9pt}
+.lk h4{margin:0;padding:3px 8px;background:#1f3a8a;color:#fff;border-bottom:1px solid #1f3a8a;display:flex;gap:8px;align-items:center;font-size:9pt}
 .lb2{display:grid;grid-template-columns:minmax(0,1fr) 126mm;gap:8px;padding:6px 8px}
+.lk h4 .mu{color:#c9d3f2}
 .kv{display:grid;grid-template-columns:26mm minmax(0,1fr);gap:1px 6px;align-content:start;font-size:8pt;line-height:1.3;margin:0}.kv dt{color:#555}.kv dd{margin:0;overflow-wrap:anywhere}
 .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-content:start}.ph img{width:100%;height:40mm;object-fit:contain;background:#f2f2f2;border:1px solid #ccc}
 .ed:hover{background:#fffbe0}.ed:focus{background:#fff8c4;outline:1px dashed #999}
