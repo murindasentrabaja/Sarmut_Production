@@ -224,7 +224,7 @@ function fmt(r){
   return r==='-'||r===''?esc(r):'<b>'+esc(r)+'</b>';
 }
 const tr=(a,c,k)=>`<tr${k?` class="${k}"`:''}>`+a.map((x,i)=>`<td${c.includes(i)?' class="c"':''}>${esc(x)}</td>`).join('')+'</tr>';
-const tb=(w,h,rows)=>`<table class="mt"><colgroup>${w.map(x=>`<col width="${x}%">`).join('')}</colgroup><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${h.length}" class="c">Tidak ada data pada periode ini</td></tr>`}</tbody></table>`;
+const tb=(w,h,rows,lb)=>`<table class="mt"${lb?` style="width:${lb}%"`:''}><colgroup>${w.map(x=>`<col width="${x}%">`).join('')}</colgroup><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${h.length}" class="c">Tidak ada data pada periode ini</td></tr>`}</tbody></table>`;
 const head=(t,a,b,c,d)=>`<table class="hd"><tr><td rowspan="2" class="lg"><img src="${LOGO}" alt="Murinda"></td><td rowspan="2" class="tt">${t}</td><td class="lb">${a}</td><td class="vl">${esc(b)}</td></tr><tr><td class="lb">${c}</td><td class="vl">${esc(d)}</td></tr></table>`;
 const kv=a=>'<dl class="kv">'+a.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1]||'-')}</dd>`).join('')+'</dl>';
 
@@ -249,18 +249,18 @@ function draw(){
 <div class="nt"><b>Keterangan:</b><div><em>*)</em><span>:</span>Coret yang tidak perlu</div><div><em>**)</em><span>:</span>Kolom keterangan diisi apabila ada keterangan, tambahan, atau apabila item sasaran mutu tidak tercapai</div></div>${stamp}</section>`;
 
   const poRingkas=tb([16,10,10,14,14,12,14,10],['Periode','PO unik','Total unit','Jatuh tempo','Tepat waktu','Terlambat','Belum terkirim','Belum JT'],tr([per,s.po,s.unit,s.jt,s.tw,s.tl,s.bk,s.bjt],[1,2,3,4,5,6,7]));
-  const poClient=tb([64,12,12,12],['Client','Jatuh tempo','Tepat waktu','% Kirim'],A.cl.map(x=>tr([x.c,x.jt,x.tw,pc(x.tw,x.jt)],[1,2,3])).join(''));
-  const poRinci=tb([4,12,20,12,11,8,8,10,15],['No','PO Number','Client','Unit Number','Part Number','Target Delivery','Tgl Kirim Aktual','Status Pengiriman','Keterangan'],A.rows.map((x,i)=>tr([i+1,x[0],x[1],x[2],x[3],dm(x[4]),dm(x[5]),x[6],x[7]],[0,5,6,7])).join(''));
+  const poClient=tb([52,16,16,16],['Client','Jatuh tempo','Tepat waktu','% Kirim'],A.cl.map(x=>tr([x.c,x.jt,x.tw,pc(x.tw,x.jt)],[1,2,3])).join(''),60);
+  const poRinci=tb([4,12,18,12,15,8,8,9,14],['No','PO Number','Client','Unit Number','Part Number','Target Delivery','Tgl Kirim Aktual','Status Pengiriman','Keterangan'],A.rows.map((x,i)=>tr([i+1,x[0],x[1],x[2],x[3],dm(x[4]),dm(x[5]),x[6],x[7]],[0,5,6,7])).join(''));
 
   const np={};N.forEach(x=>{const c=np[x.pr]||(np[x.pr]=[0,0]);c[0]++;if(x.st==='Closed')c[1]++});
   const cards=N.map(x=>`<div class="lk"><h4><b>${esc(x.no)}</b><span class="mu">${dm(x.tgl)}</span><span class="sp"></span>${pl(x.sev,/major|critical/i.test(x.sev)?'er':'wa')}${pl(x.st,x.st==='Closed'?'ok':'wa')}</h4>
 <div class="lb2"><div>${kv([['Proyek',x.pr],['Produk',x.tp],['Part / Serial',[x.pn,x.sn].filter(Boolean).join(' / ')],['Sumber temuan',x.sm],['Defect',[x.dc,x.kd].filter(Boolean).join(' - ')],['Deskripsi',x.ds],['Akar masalah',x.ak],['Tindakan',x.ti+(x.kt?' ('+x.kt+')':'')],['PIC',x.pic],['Pengerjaan',dm(x.mu)+' s/d '+dm(x.se)]])}</div>
 <div class="ph">${x.ph?x.ph.map(p=>`<img src="${p}" alt="Foto ${esc(x.no)}">`).join('')||'<span class="mu">Tidak ada foto</span>':`<span class="mu">${x.ph===false?'Foto belum cocok, tekan Muat ulang data':'Memuat foto...'}</span>`}</div></div></div>`);
-  const lkpRingkas=tb([70,15,15],['Proyek','Jumlah LKP','Closed'],Object.keys(np).sort().map(p=>tr([p,np[p][0],np[p][1]],[1,2])).join('')+(N.length?tr(['Total',N.length,N.filter(x=>x.st==='Closed').length],[1,2],'tot'):''));
-  const komClient=tb([40,20,20,20],['Client','Total komponen','Reject','% Reject'],K.cl.map(x=>tr([x.c,x.tot,x.rj,pc(x.rj,x.tot)],[1,2,3])).join('')+(K.tot?tr(['Total',K.tot,K.rj,pc(K.rj,K.tot)],[1,2,3],'tot'):''));
-  const komUnit=tb([30,30,14,12,14],['Client','Unit','Total komponen','Reject','% Reject'],K.un.map(x=>tr([x.c,x.u,x.tot,x.rj,pc(x.rj,x.tot)],[2,3,4])).join(''));
+  const lkpRingkas=tb([60,20,20],['Proyek','Jumlah LKP','Closed'],Object.keys(np).sort().map(p=>tr([p,np[p][0],np[p][1]],[1,2])).join('')+(N.length?tr(['Total',N.length,N.filter(x=>x.st==='Closed').length],[1,2],'tot'):''),50);
+  const komClient=tb([46,18,18,18],['Client','Total komponen','Reject','% Reject'],K.cl.map(x=>tr([x.c,x.tot,x.rj,pc(x.rj,x.tot)],[1,2,3])).join('')+(K.tot?tr(['Total',K.tot,K.rj,pc(K.rj,K.tot)],[1,2,3],'tot'):''),60);
+  const komUnit=tb([30,28,16,12,14],['Client','Unit','Total komponen','Reject','% Reject'],K.un.map(x=>tr([x.c,x.u,x.tot,x.rj,pc(x.rj,x.tot)],[2,3,4])).join(''));
   const komReject=tb([22,16,16,22,12,12],['Material','Unit','Post','Client','Total komponen','Reject'],K.rows.map(x=>tr(x,[4,5])).join(''));
-  const kal=tb([4,30,16,16,14,20],['No','No. Internal Letter','Tanggal diterima','Tanggal kalibrasi','Selisih (hari)','Status'],S.KL.map((x,i)=>tr([i+1,x[0],dm(x[1]),dm(x[2]),x[3],x[4]],[0,2,3,4,5])).join(''));
+  const kal=tb([6,30,16,16,14,18],['No','No. Internal Letter','Tanggal diterima','Tanggal kalibrasi','Selisih (hari)','Status'],S.KL.map((x,i)=>tr([i+1,x[0],dm(x[1]),dm(x[2]),x[3],x[4]],[0,2,3,4,5])).join(''));
   D.innerHTML=form;
 
   const L=lampiran(head('LAMPIRAN LAPORAN PENCAPAIAN SASARAN MUTU','No. Report','SM-PRD-'+Y+pad(M),'Periode',per),ts);
