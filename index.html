@@ -54,7 +54,10 @@ body.dash .rp,body.dash #doc,body.rpt #dash{display:none}
 .sj{margin:8px 0 7px;padding:4px 8px;background:#e6e6e6;border-left:4px solid #1f3a8a;font-weight:700;font-size:9.5pt}
 .cp{font-weight:700;margin:0 0 3px}
 .lp .mt{margin-bottom:9px;line-height:1.3}
-.lp .mt tbody tr:nth-child(even):not(.tot) td{background:#f7f7f7}
+/* Tabel lampiran: tanpa latar abu-abu; pemisah baris pakai garis tipis, header dan total ditandai garis biru tua */
+.lp .mt th,.lp .mt td{border-color:#b4b9c4}
+.lp .mt th{background:#fff;color:#1f3a8a;border-bottom:1.5px solid #1f3a8a}
+.lp .mt .tot td{background:#fff;border-top:1.5px solid #1f3a8a}
 table{border-collapse:collapse;width:100%}
 .hd td{border:1px solid var(--ln);padding:4px 8px}
 .hd .lg{width:21%}.hd .lg img{height:36px;display:block}
@@ -102,8 +105,9 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const pad=n=>('0'+n).slice(-2),dm=s=>s?s.split('-').reverse().join('/'):'-';
 const pc=(a,b)=>b>0?(Math.round(a/b*1000)/10+'').replace('.',',')+'%':'-';
 const tglID=s=>{const a=s.split('-');return (+a[2])+' '+BLN[a[1]-1]+' '+a[0]};
+const hariIni=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10); // tanggal hari ini menurut WIB (yyyy-mm-dd)
 const pl=(t,c)=>t?`<span class="pl ${c||''}">${esc(t)}</span>`:'';
-const TD=new Date();let S=null,Y=TD.getFullYear(),M=0;
+let S=null,Y=+hariIni().slice(0,4),M=0;
 const sync=(m,e)=>{$('sy').className='sy'+(e?' er':'');$('syt').textContent=m};
 const jam=t=>new Date(t).toLocaleTimeString('id-ID');
 
@@ -172,20 +176,22 @@ async function buka(m,pr,paksa){
   }
 }
 
-// Tanggal 15 bulan berikutnya = BATAS pelaporan (deadline), bukan tanggal terbit.
-// Tanggal Pengisian = tanggal laporan dibuat/dicetak (hari ini), bukan batas pelaporan
-const tglIsi=()=>{const d=new Date();return tglID(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()))};
+// ATURAN TANGGAL PENGISIAN (disamakan dengan Sarmut Engineering)
+//  - Laporan suatu bulan terbit pada tgl 15 bulan berikutnya (Desember -> 15 Januari tahun berikutnya).
+//  - Tanggal Pengisian = hari ini selama belum tgl 15 (laporan masih berjalan/draft, angkanya mengikuti data terbaru);
+//    mulai tgl 15 tanggalnya DIKUNCI di tgl 15 itu, sehingga membuka/mencetak ulang laporan lama tidak mengubah tanggalnya.
+//  - "Hari ini" dihitung menurut WIB (UTC+7), sama seperti server, bukan zona waktu perangkat.
+const pubDate=(y,m)=>(m>11?y+1:y)+'-'+pad(m>11?1:m+1)+'-15';
+const tglIsi=(y,m)=>{const t=hariIni(),d=pubDate(y,m);return tglID(t<d?t:d)};
 // Status laporan per bulan -> [label, kelas, tahap]; tahap: 0 belum mulai, 1 belum terbit, 2 terbit
-//  - Terbit   : semua unit P.O bulan itu sudah terkirim (tidak ada Belum kirim dan Belum JT),
-//               atau batas pelaporan (tgl 15 bulan berikutnya) sudah lewat
+//  - Terbit   : sudah tgl 15 bulan berikutnya, atau semua unit P.O bulan itu sudah terkirim (tidak ada Belum kirim dan Belum JT)
 //  - Berjalan : bulan masih berjalan dan masih ada unit yang belum terkirim
-//  - Draft    : bulan sudah berakhir, masih ada unit belum terkirim, menunggu sampai batas pelaporan
-const lap=x=>{const m=x.m,s=new Date(Y,m-1,1),e=new Date(Y,m,1),dl=new Date(Y,m,16); // dl = 00.00 tgl 16, jadi tgl 15 masih termasuk batas
-  const selesai=x.unit>0&&!x.bk&&!x.bjt;
-  if(TD<s)return['','',0];
-  if(selesai||TD>=dl)return['Terbit','ok',2];
-  if(TD<e)return['Berjalan','',1];
-  return['Draft, batas 15 '+SHT[m%12],'wa',1]};
+//  - Draft    : bulan sudah berakhir, masih ada unit belum terkirim, menunggu terbit tgl 15
+const lap=x=>{const m=x.m,t=hariIni(),k=Y+'-'+pad(m),selesai=x.unit>0&&!x.bk&&!x.bjt;
+  if(k>t.slice(0,7))return['','',0];
+  if(selesai||t>=pubDate(Y,m))return['Terbit','ok',2];
+  if(k===t.slice(0,7))return['Berjalan','',1];
+  return['Draft, terbit 15 '+SHT[m%12],'wa',1]};
 
 /* ---------- Dashboard ---------- */
 function dash(r){
@@ -202,7 +208,7 @@ function dash(r){
   Q.innerHTML=`<div class="kp">${kc('Pencapaian '+Y,T.jt?pc(T.tw,T.jt):'-',T.tw+' dari '+T.jt+' unit jatuh tempo tepat waktu',T.jt?Math.round(T.tw/T.jt*1000)/10:0)}
 ${kc('Total unit '+Y,T.unit,T.po+' PO, '+T.bjt+' unit belum jatuh tempo')}
 ${kc('Ketidaksesuaian (LKP)',T.nc,T.nc?'kejadian tercatat sepanjang tahun':'Nihil sepanjang tahun')}
-${nx?kc('Laporan berikutnya',BLN[nx.m-1],'Batas pelaporan 15 '+BLN[nx.m%12]):kc('Laporan berikutnya','-','Semua laporan sudah terbit')}</div>
+${nx?kc('Laporan berikutnya',BLN[nx.m-1],'Terbit 15 '+BLN[nx.m%12]):kc('Laporan berikutnya','-','Semua laporan sudah terbit')}</div>
 <h2>Pencapaian per bulan</h2><div class="gl dt"><table><tr><th>Bulan</th><th>PO</th><th>Unit</th><th>Jatuh tempo</th><th>Tepat waktu</th><th>Terlambat</th><th>Belum kirim</th><th>Belum JT</th><th>% Capai</th><th class="c2">Status</th><th class="c2">LKP</th><th>% Reject</th><th class="c2">Laporan</th><th></th></tr>${rows}
 <tr class="tt"><td>Total ${Y}</td><td>${T.po}</td><td>${T.unit}</td><td>${T.jt}</td><td>${T.tw}</td><td>${T.tl}</td><td>${T.bk}</td><td>${T.bjt}</td><td>${pc(T.tw,T.jt)}</td><td></td><td class="c2">${T.nc}</td><td></td><td></td><td></td></tr></table></div>
 <h2>Pencapaian per client (${Y})</h2><div class="cg">${r.cl.map(x=>`<div class="gl cc"><h3>${esc(x.c)}</h3><div class="r"><span>Tepat waktu ${x.tw} dari ${x.jt} unit</span><b>${pc(x.tw,x.jt)}</b></div><div class="bar"><i style="width:${x.jt?Math.round(x.tw/x.jt*1000)/10:0}%"></i></div></div>`).join('')}</div>`;
@@ -235,7 +241,7 @@ function draw(){
   });
   const form=`<section class="sheet">${head('LAPORAN PENCAPAIAN SASARAN MUTU','No. Form','Form/QMS-1','Revisi','R.0')}
 <div class="inf"><table><tr><td>Departemen/Proyek*</td><td>:</td><td>Production</td></tr><tr><td>Periode Laporan</td><td>:</td><td>${per}</td></tr></table>
-<table><tr><td>Tanggal Pengisian</td><td>:</td><td class="tgl-isi">${tglIsi()}</td></tr></table></div>
+<table><tr><td>Tanggal Pengisian</td><td>:</td><td class="tgl-isi">${tglIsi(Y,M)}</td></tr></table></div>
 <table class="mt"><colgroup><col width="4%"><col width="24%"><col width="27%"><col width="25%"><col width="20%"></colgroup>
 <thead><tr><th>No.</th><th>Sasaran</th><th>Target</th><th>Realisasi</th><th>Keterangan **)</th></tr></thead><tbody>${rows}</tbody></table>
 <div class="sg"><div>Dibuat Oleh,<div class="sp2"></div><b class="ed" contenteditable data-f="d">${esc(db.n)}</b><br>${esc(db.j)}</div>
@@ -342,7 +348,7 @@ $('bm').onclick=()=>{
 $('bp').onclick=()=>window.print();
 const fit=()=>{D.style.zoom=Math.min(1,(innerWidth-16)/1123)};addEventListener('resize',fit);fit();
 const T0=document.title;
-addEventListener('beforeprint',()=>{if(M)document.title='Sasaran Mutu Production - '+BLN[M-1]+' '+Y;document.querySelectorAll('.ts').forEach(x=>x.textContent=new Date().toLocaleString('id-ID'));document.querySelectorAll('.tgl-isi').forEach(x=>x.textContent=tglIsi())});
+addEventListener('beforeprint',()=>{if(M)document.title='Sasaran Mutu Production - '+BLN[M-1]+' '+Y;document.querySelectorAll('.ts').forEach(x=>x.textContent=new Date().toLocaleString('id-ID'));if(M)document.querySelectorAll('.tgl-isi').forEach(x=>x.textContent=tglIsi(Y,M))});
 addEventListener('afterprint',()=>{document.title=T0});
 const h=location.hash.match(/^#(\d{4})-(\d{2})$/);
 if(h){Y=+h[1];buka(+h[2])}else buka(0);
